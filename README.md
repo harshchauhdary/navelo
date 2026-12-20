@@ -9,7 +9,7 @@ This repository builds two independent applications:
 
 Both require Android 8.0/API 26 or newer and target API 36. The implementation uses Kotlin 2.1.20, Java 17, Compose, coroutines, DataStore, Android's Storage Access Framework, Android NSD, NanoHTTPD, Media3, OkHttp, and Coil.
 
-The current update is **1.0.4**, adding device-based server names, custom naming in phone settings, duplicate-name labels on TV, and paired-TV management from the phone home screen. [Physical-device follow-up](docs/DEVICE_FIXES.md) preserves the historical 1.0.1 Xiaomi TV crash, remote-control, splash, and offline-thumbnail evidence.
+**TV 1.0.5** adds FFmpeg audio fallback, automatic track switching, and a stereo compatibility setting. It works with **phone 1.0.4** without a phone update. Version 1.0.4 introduced device-based server names, custom naming, duplicate-name labels on TV, and paired-TV management from the phone home screen. [Physical-device follow-up](docs/DEVICE_FIXES.md) preserves the historical 1.0.1 Xiaomi TV crash, remote-control, splash, and offline-thumbnail evidence.
 
 ## Build and install
 
@@ -123,7 +123,11 @@ If TMDB is unconfigured, unavailable or has no image, TV artwork falls back to a
 
 ## 8. Playback implementation
 
-Media3/ExoPlayer reads the authenticated `/media/{id}` endpoint through OkHttp with redirects disabled, preserving the bearer credential on the intended LAN host. It uses TV hardware decoding and the server's true range seeking for pause, resume, rewind, fast-forward, and arbitrary seeks. Embedded Media3 tracks and same-folder external SRT, VTT, SSA/ASS, TTML, and SubRip files are available with human language labels; one obvious external subtitle is selected by default when subtitles are enabled.
+Media3/ExoPlayer reads the authenticated `/media/{id}` endpoint through OkHttp with redirects disabled, preserving the bearer credential on the intended LAN host. It uses platform video decoding and the server's true range seeking for pause, resume, rewind, fast-forward, and arbitrary seeks. Embedded Media3 tracks and same-folder external SRT, VTT, SSA/ASS, TTML, and SubRip files are available with human language labels; one obvious external subtitle is selected by default when subtitles are enabled.
+
+The TV can recover from an audio decoder failure by retrying with software decoding or switching to another supported audio track. If the TV reports success but you hear nothing, enable **Settings → Playback → Stereo compatibility** and reopen the title. Software decoding mixes surround audio to stereo and does not preserve Atmos output. To choose another language, use the player’s settings menu.
+
+The TV uses [Jellyfin’s Media3 FFmpeg decoder](https://github.com/jellyfin/jellyfin-androidx-media) version 1.6.1+1 (GPL v3 as declared by the artifact), alongside Media3 1.7.1. The phone does not include this dependency.
 
 Position, duration, watched status, and last-played time are durable local TV state. Progress is saved periodically and on pause/back/lifecycle changes. An unfinished title defaults to Resume, while Start Over is explicit. Episodes are numerically ordered across seasons, with a configurable 10-second next-episode prompt and focused Play Now/Cancel controls. Media sessions support remote transport keys. Errors distinguish unavailable media, revoked pairing, temporary folder access, network recovery, and unsupported TV codecs.
 
@@ -155,7 +159,7 @@ The 1.0.4 update includes regression coverage for device-name fallback, duplicat
 
 - **LAN transport:** media and API traffic use authenticated cleartext HTTP because household Android devices do not share a pre-established certificate trust root. Pairing prevents ordinary unauthorized use and credentials are encrypted at rest, but a hostile device controlling or monitoring the LAN could observe traffic or impersonate a host. Use private Wi-Fi or a password-protected hotspot; certificate-pinned transport is future work.
 - **Device/OEM behavior:** Android force-stop requires reopening the phone app. Some OEM battery managers may stop foreground services. Guest/client isolation can block local devices. SAF providers may be nonseekable or omit change notifications. Navelo reports these cases and offers a manual rescan, but cannot override the platform.
-- **Codec support:** the TV must decode the original file. There is intentionally no phone-side transcoding fallback.
+- **Codec support:** the TV decodes the original file. The phone does not transcode. TV audio supports platform playback, automatic track switching and an FFmpeg fallback.
 - **Metadata:** live TMDB calls require a credential-bearing phone/server build and phone internet access. Phone-owned manual lookup, saved matching, local artwork delivery and TV display were verified on the Pixel and MiTV. Version 1.0.3 corrects the automatic title/year scoring behind the test item's earlier ambiguity; regression coverage is described in [settings update evidence](docs/SETTINGS_FEEDBACK.md). See [migration evidence](docs/METADATA_MIGRATION.md) for the original live provider checks. Voice search is not part of this release. Browsing, cached metadata, filename-derived titles, and phone-generated thumbnails work without provider access; metadata failures must not mark media playback offline.
 - **Scale and hardware coverage:** automated range/seeking tests exercise >40 GiB offsets, but sustained playback of real 20+ GiB media, 1,000 movies/10,000 episodes, physical router-to-hotspot roaming, OEM screen-off behavior, SD-card removal, multicast-blocked networks, and multiple audio/codec combinations remain device acceptance work.
 - **Library synchronization:** revision checks avoid unnecessary startup downloads, but a changed generation currently replaces one complete, consistently paged snapshot rather than transferring item-level deltas.

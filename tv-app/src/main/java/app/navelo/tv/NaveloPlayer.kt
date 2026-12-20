@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.net.Uri
 import android.view.KeyEvent
 import android.view.View
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -40,6 +41,7 @@ import androidx.media3.common.MediaItem as PlayerMediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Tracks
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
@@ -97,7 +99,9 @@ fun NaveloPlayer(
             .build()
     }
 
-    val player = remember(item.id, mediaUrl, token, subtitles, playbackClient) {
+    val stereo = repositoryState.settings.stereoCompatibility
+    val audio = remember(item.id, mediaUrl, subtitles, playbackClient, stereo) { PlaybackAudio(context, stereo) }
+    val player = remember(audio) {
         resumeState.activePlayer?.let { previous ->
             if (previous.currentPosition >= 0) resumeState.positionMs = previous.currentPosition
         }
@@ -117,7 +121,7 @@ fun NaveloPlayer(
                 .setSelectionFlags(if (subtitles.size == 1) C.SELECTION_FLAG_DEFAULT else 0)
                 .build()
         }
-        ExoPlayer.Builder(context)
+        ExoPlayer.Builder(context, audio)
             .setMediaSourceFactory(sourceFactory)
             .build()
             .apply {
@@ -205,6 +209,12 @@ fun NaveloPlayer(
 
     DisposableEffect(player, lifecycleOwner) {
         val listener = object : Player.Listener {
+            override fun onTracksChanged(tracks: Tracks) {
+                audio.onTracksChanged(player, tracks)?.let {
+                    Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                }
+            }
+
             override fun onPlaybackStateChanged(playbackState: Int) {
                 ended = playbackState == Player.STATE_ENDED
                 if (playbackState == Player.STATE_READY) {
@@ -218,6 +228,10 @@ fun NaveloPlayer(
             override fun onPlayerError(error: PlaybackException) {
                 persist(false)
                 retryJob?.cancel()
+                audio.recover(player, error)?.let {
+                    Toast.makeText(context, it, Toast.LENGTH_LONG).show()
+                    return
+                }
                 var cause: Throwable? = error
                 var httpStatus: Int? = null
                 while (cause != null) {

@@ -949,6 +949,13 @@ private fun SettingsScreen(
                         action = if (state.settings.subtitles) "Turn off" else "Turn on",
                         onClick = { repository.updateSettings(state.settings.copy(subtitles = !state.settings.subtitles)) },
                     )
+                    SettingAction(
+                        title = "Stereo compatibility",
+                        description = if (state.settings.stereoCompatibility) "On · Prefer software decoding for stereo playback."
+                            else "Off · Turn on if surround sound is silent on this TV.",
+                        action = if (state.settings.stereoCompatibility) "Turn off" else "Turn on",
+                        onClick = { repository.updateSettings(state.settings.copy(stereoCompatibility = !state.settings.stereoCompatibility)) },
+                    )
                 }
             }
             item {
@@ -1023,6 +1030,7 @@ private fun SettingsScreen(
             item {
                 SettingsSection("About") {
                     Text("Navelo sends video directly from your phone over shared Wi-Fi or the phone’s hotspot. Your phone looks up title and artwork information and shares a local copy with this TV.", color = NaveloMist)
+                    Text("Software audio decoding uses Jellyfin’s Media3 FFmpeg decoder (GPL v3).", color = NaveloMuted, style = MaterialTheme.typography.bodySmall)
                     Spacer(Modifier.height(10.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                         Image(

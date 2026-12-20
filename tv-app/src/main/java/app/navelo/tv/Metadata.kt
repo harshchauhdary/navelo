@@ -19,4 +19,5 @@ data class TvSettings(
     val autoNext: Boolean = true,
     val subtitles: Boolean = true,
     val tmdbConfigured: Boolean = false,
+    val stereoCompatibility: Boolean = false,
 )

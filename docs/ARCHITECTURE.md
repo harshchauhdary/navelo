@@ -1,6 +1,6 @@
 # Navelo engineering guide
 
-Navelo is one Android repository with two installable apps. The server is an appliance on an Android phone; the television owns the viewing experience. Android 8/API 26 is the minimum; compile/target SDK is 36. Kotlin, Compose, coroutines and DataStore are used throughout. There is no account, analytics SDK, advertising, cloud media upload, FFmpeg or transcoding.
+Navelo is one Android repository with two installable apps. The server is an appliance on an Android phone; the television owns the viewing experience. Android 8/API 26 is the minimum; compile/target SDK is 36. Kotlin, Compose, coroutines and DataStore are used throughout. There is no account, analytics SDK, advertising, cloud media upload or server-side transcoding. The TV bundles an FFmpeg audio decoder.
 
 ## Modules and ownership
 
@@ -18,7 +18,7 @@ The server publishes immutable library revisions. A rescan is queued in the back
 
 Metadata has its own revision and synchronization loop. `GET /api/v1/metadata` immediately returns the phone's current immutable cache and may schedule bounded matching work in the background. The TV polls that snapshot independently from the library revision and persists the last complete metadata map for offline use. Provider timeouts or metadata polling failures do not alter media connectivity or prevent playback from the cached library.
 
-Authenticated `/media/{id}` streams original bytes from a file descriptor to the socket. Single byte ranges use 64-bit offsets and descriptor/channel seeking. Stream buffers and simultaneous connections are bounded. GET, HEAD, OPTIONS, closed/open-ended/suffix ranges, 206 and 416 are implemented. A provider that cannot seek receives an explicit range error; the phone never simulates a 40 GB seek by discarding preceding bytes. Supported playback codecs are determined by the television's decoders.
+Authenticated `/media/{id}` streams original bytes from a file descriptor to the socket. Single byte ranges use 64-bit offsets and descriptor/channel seeking. Stream buffers and simultaneous connections are bounded. GET, HEAD, OPTIONS, closed/open-ended/suffix ranges, 206 and 416 are implemented. A provider that cannot seek receives an explicit range error; the phone never simulates a 40 GB seek by discarding preceding bytes. Video support depends on the TV’s platform decoders.
 
 ## Connection and pairing
 
@@ -36,7 +36,7 @@ Shared `MediaMetadata` wire values contain the display fields formerly owned by 
 
 The interface uses deep navy, mint focus outlines and warm highlights. Lazy rows keep poster navigation predictable; details prioritize Play or Resume. Shows group by human-readable name and numeric seasons. Large controls and focused borders support couch viewing. Phone setup has three steps, with connection diagnostics under Advanced. The parent does not need addresses, ports or URLs.
 
-Media3 uses the original HTTP media and subtitle endpoints. TV controls support remote transport, seeking, subtitle/audio selection, resume and configurable next-episode countdown. Position/duration are saved locally and reported to the phone separately, so transferred bytes are never presented as playback progress. Watch updates are persisted separately from the large library cache. Artwork caches have explicit memory/disk bounds. Backup policies keep credentials and watch history out of Android cloud backup.
+Media3 uses the original HTTP media and subtitle endpoints. The TV tries the platform audio renderer first. When it cannot handle a track, Media3 can assign that track to FFmpeg. After an audio renderer failure, Navelo retries eligible codecs with software decoding and then switches to an untried supported track, favoring the same language. It retains position and the play/pause state. If every track fails, the player reports the problem and continues video-only. The software sink mixes surround PCM down to stereo. Stereo compatibility prioritizes FFmpeg for supported formats when a device reports success but produces silence. This setting does not enable software video decoding. TV controls support remote transport, seeking, subtitle/audio selection, resume and configurable next-episode countdown. Position/duration are saved locally and reported to the phone separately, so transferred bytes are never presented as playback progress. Watch updates are persisted separately from the large library cache. Artwork caches have explicit memory/disk bounds. Backup policies keep credentials and watch history out of Android cloud backup.
 
 ## Android behavior
 

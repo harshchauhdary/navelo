@@ -11,6 +11,8 @@ Both require Android 8.0/API 26 or newer and target API 36. The implementation u
 
 **TV 1.0.5** adds FFmpeg audio fallback, automatic track switching, and a stereo compatibility setting. It works with **phone 1.0.4** without a phone update. Version 1.0.4 introduced device-based server names, custom naming, duplicate-name labels on TV, and paired-TV management from the phone home screen. [Physical-device follow-up](docs/DEVICE_FIXES.md) preserves the historical 1.0.1 Xiaomi TV crash, remote-control, splash, and offline-thumbnail evidence.
 
+**1.0.6** adds smaller, optimized [phone and TV APKs](https://github.com/harshchauhdary/navelo/releases/tag/v1.0.6). Both phone variants include TMDB metadata support. Install the universal version of each app unless you know the device runs 64-bit ARM Android.
+
 ## Build and install
 
 Use a shared JDK 17 and Android SDK 36. From the repository root, `. scripts/env.sh` respects `JAVA_HOME` and `ANDROID_HOME`. On macOS it can also find JDK 17 via `/usr/libexec/java_home` and the SDK at `~/Library/Android/sdk`. If `local.properties` defines `sdk.dir`, point it at the same SDK. Gradle and the emulator use their normal user directories (`~/.gradle` and `~/.android/avd` by default).
@@ -27,6 +29,21 @@ NAVELO_TMDB_READ_TOKEN=your_tmdb_api_read_access_token
 ```
 
 The app-owned credential is compiled only into the phone/server APK and can be extracted by someone who receives that APK. Local configuration remains ignored and no credential is committed to this repository. Omitting the setting produces a valid offline-capable build; filename metadata and phone-generated thumbnail artwork continue to work. The TV APK contains no TMDB credential or personal-token setting.
+
+### Optimized sideload APKs (1.0.6 and later)
+
+With Android SDK Build Tools 36.0.0 installed, run one of:
+
+```sh
+bash scripts/build-apks.sh              # excludes the TMDB credential
+bash scripts/build-apks.sh --with-tmdb  # uses configured app credential if present
+```
+
+The script runs R8 and resource shrinking, compresses native libraries, checks signatures, alignment and ABIs, and prints SHA-256 hashes. Find both apps under `.tools/release/v<version>/without-tmdb/` or `private/`. Use **universal** for unknown devices and 32-bit TVs. Choose **arm64-v8a** only if `adb shell getprop ro.product.cpu.abilist` includes it. Both TV variants retain FFmpeg audio fallback. Compressed libraries save download space but are extracted during installation.
+
+These non-debuggable builds opt into this machine's debug signing key for updates to existing sideloads. Install one variant per device with `adb install -r <apk>`. Use the same keystore for future updates. Ordinary release builds stay unsigned. The `private/` directory identifies builds that can contain the configured TMDB token. Only distribute these phone APKs with the credential owner's approval: anyone with the APK can extract the token.
+
+### Debug builds and QA
 
 The normal product build contains only `shared`, `server-app`, and `tv-app`. The isolated document-provider fixture used for emulator acceptance testing is included only with `-PincludeQa=true`:
 

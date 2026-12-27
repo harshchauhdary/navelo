@@ -31,9 +31,16 @@ android {
         applicationId = "app.navelo.server"
         minSdk = 26
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.0.4"
+        versionCode = 7
+        versionName = "1.0.6"
         buildConfigField("String", "NAVELO_TMDB_READ_TOKEN", naveloTmdbReadToken.asBuildConfigStringLiteral())
+    }
+    // A local token can be extracted from an APK. Allow a credential-free build
+    // without moving or editing the developer's local.properties.
+    if (providers.gradleProperty("naveloOmitTmdb").orNull == "true") {
+        buildTypes.getByName("release") {
+            buildConfigField("String", "NAVELO_TMDB_READ_TOKEN", "\"\"")
+        }
     }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

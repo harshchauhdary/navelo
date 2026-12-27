@@ -1,7 +1,17 @@
-# Source from the repository root: . scripts/env.sh
-if [ -d "$PWD/.tools/jdk-17.0.20.1+1/Contents/Home" ]; then
-  export JAVA_HOME="$PWD/.tools/jdk-17.0.20.1+1/Contents/Home"
+#!/usr/bin/env bash
+# Honor the caller's SDK and JDK. On macOS also support non-login shells.
+if [ -z "${ANDROID_HOME:-}" ] && [ -d "$HOME/Library/Android/sdk" ]; then
+  export ANDROID_HOME="$HOME/Library/Android/sdk"
 fi
-export ANDROID_HOME="$PWD/.tools/android-sdk"
-export GRADLE_USER_HOME="$PWD/.tools/gradle-home"
-export PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$PATH"
+if [ -z "${JAVA_HOME:-}" ] && [ -x /usr/libexec/java_home ]; then
+  JAVA_HOME=$(/usr/libexec/java_home -F -v 17) || return 1
+  export JAVA_HOME
+fi
+
+# Leave Gradle and the emulator on their user-wide defaults unless overridden.
+if [ -n "${JAVA_HOME:-}" ]; then
+  export PATH="$JAVA_HOME/bin:$PATH"
+fi
+if [ -n "${ANDROID_HOME:-}" ]; then
+  export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+fi

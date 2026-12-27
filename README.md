@@ -13,9 +13,10 @@ Both require Android 8.0/API 26 or newer and target API 36. The implementation u
 
 ## Build and install
 
-With JDK 17 and Android SDK 36 configured, run:
+Use a shared JDK 17 and Android SDK 36. From the repository root, `. scripts/env.sh` respects `JAVA_HOME` and `ANDROID_HOME`. On macOS it can also find JDK 17 via `/usr/libexec/java_home` and the SDK at `~/Library/Android/sdk`. If `local.properties` defines `sdk.dir`, point it at the same SDK. Gradle and the emulator use their normal user directories (`~/.gradle` and `~/.android/avd` by default).
 
 ```sh
+. scripts/env.sh
 ./gradlew test :server-app:assembleDebug :tv-app:assembleDebug lint
 ```
 
@@ -27,7 +28,7 @@ NAVELO_TMDB_READ_TOKEN=your_tmdb_api_read_access_token
 
 The app-owned credential is compiled only into the phone/server APK and can be extracted by someone who receives that APK. Local configuration remains ignored and no credential is committed to this repository. Omitting the setting produces a valid offline-capable build; filename metadata and phone-generated thumbnail artwork continue to work. The TV APK contains no TMDB credential or personal-token setting.
 
-For this workspace, `. scripts/env.sh` selects the repository-local JDK, Android SDK, and Gradle cache before running Gradle. The normal product build contains only `shared`, `server-app`, and `tv-app`. The isolated document-provider fixture used for emulator acceptance testing is included only with `-PincludeQa=true`:
+The normal product build contains only `shared`, `server-app`, and `tv-app`. The isolated document-provider fixture used for emulator acceptance testing is included only with `-PincludeQa=true`:
 
 ```sh
 ./gradlew -PincludeQa=true :qa-fixture:assembleDebug

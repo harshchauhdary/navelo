@@ -11,7 +11,7 @@ Both require Android 8.0/API 26 or newer and target API 36. The implementation u
 
 **TV 1.0.5** adds FFmpeg audio fallback, automatic track switching, and a stereo compatibility setting. It works with **phone 1.0.4** without a phone update. Version 1.0.4 introduced device-based server names, custom naming, duplicate-name labels on TV, and paired-TV management from the phone home screen. [Physical-device follow-up](docs/DEVICE_FIXES.md) preserves the historical 1.0.1 Xiaomi TV crash, remote-control, splash, and offline-thumbnail evidence.
 
-**1.0.6** adds smaller, optimized [phone and TV APKs](https://github.com/harshchauhdary/navelo/releases/tag/v1.0.6). Both phone variants include TMDB metadata support. Install the universal version of each app unless you know the device runs 64-bit ARM Android.
+**1.0.6** adds smaller, optimized builds for both apps. The [1.0.6 release](https://github.com/harshchauhdary/navelo/releases/tag/v1.0.6) includes the TV APKs only. Keep your existing phone app or build the server locally with the instructions below. Choose universal unless you know the device runs 64-bit ARM Android.
 
 ## Build and install
 
